@@ -33,6 +33,11 @@
 </head>
 <body>
     <div id="controls">
+        <select id="builtInTracks">
+            <option value="">Choose one of my music:</option>
+            <option value="avdemo1.mp3">Demo Track 1 (Some random shi :b)</option>
+            <option value="avdemo2.mp3">Demo Track 2 (This is my take on black knife by toby fox :3)</option>
+        </select>
         <input type="file" id="file" accept="audio/*">
         <audio id="audio" controls></audio>
     </div>
@@ -123,12 +128,21 @@
         });
         const file = document.getElementById("file");
         const audio = document.getElementById("audio");
+        const builtInTracks = document.getElementById("builtInTracks");
+        builtInTracks.addEventListener("change", () => {
+            if (!builtInTracks.value) return;
+            audio.src = builtInTracks.value;
+            audio.load();
+            audio.play();
+        });
         let audioContext;
         let analyzer;
         let frequencyData;
         file.addEventListener("change", () => {
             if (!file.files.length) return;
+            builtInTracks.value = "";
             audio.src = URL.createObjectURL(file.files[0]);
+            audio.load();
         });
         audio.addEventListener("play", async () => {
             if (!audioContext) {

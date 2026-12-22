@@ -55,7 +55,7 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         container.appendChild(renderer.domElement);
         const gridSize = 20;
-        const divisions = 80;
+        const divisions = 120;
         const vertexCount = (divisions + 1) * (divisions + 1);
         const positions = new Float32Array(vertexCount * 3);
         const indices = [];
@@ -73,6 +73,10 @@
                 }
                 if (z < divisions) {
                     indices.push(index, index + divisions + 1);
+                }
+                if (x < divisions && z < divisions) {
+                    indices.push(index, index + divisions + 2);
+                    indices.push(index + 1, index + divisions + 1)
                 }
             }
         }

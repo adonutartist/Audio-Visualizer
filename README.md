@@ -2,7 +2,7 @@
 
 <p align="center"> <img width="1920" height="1080" alt="Screenshot_2026-12-23_02-51-43" src="https://github.com/user-attachments/assets/802edb1d-90e5-409a-9452-4eec47968e57" /> </p>
 
-A browser based audio visualizer that turns music into a reactive 3D wireframe surface. It supports both built in demo tracks and locally uploaded audio files.
+A browser based audio visualizer that turns music into a reactive 3D wireframe surface. It supports both built in demo tracks and locally uploaded audio files. Inspired from that one pokemon movie I watched as a kid :b it had like a holographic plane grid tht was used to map terrains using elevated height on certain points on the grid :D
 
 [LIVE DEMO](https://adonutartist.github.io/Audio-Visualizer/)
 

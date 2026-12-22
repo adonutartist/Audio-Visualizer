@@ -56,37 +56,104 @@
         container.appendChild(renderer.domElement);
         const gridSize = 20;
         const divisions = 80;
-        const grid = new THREE.Group();
-        const material = new THREE.LineBasicMaterial({
-            color: 0x21cfff,
-            transparent: true,
-            opacity: 0.8
-        });
-        for (let i = 0; i <= divisions; i++) {
-            const offset = (i / divisions - 0.5) * gridSize;
-            for (const horizontal of [true, false]) {
-                const points = [];
-                for (let j = 0; j <= divisions; j++) {
-                    const position = (j / divisions - 0.5) * gridSize;
-                    if (horizontal) {
-                        points.push(new THREE.Vector3(position, 0, offset));
-                    } else {
-                        points.push(new THREE.Vector3(offset, 0, position));
-                    }
+        const vertexCount = (divisions + 1) * (divisions + 1);
+        const positions = new Float32Array(vertexCount * 3);
+        const indices = [];
+        const heights = new Float32Array(vertexCount);
+        const colors = new Float32Array(vertexCount * 3);
+        const spacing = gridSize / divisions;
+        for (let z = 0; z <= divisions; z++) {
+            for (let x = 0; x <= divisions; x++) {
+                const index = z * (divisions + 1) + x;
+                positions[index * 3] = (x / divisions - 0.5) * gridSize;
+                positions[index * 3 + 1] = 0;
+                positions[index * 3 + 2] = (z / divisions - 0.5) * gridSize;
+                if (x < divisions) {
+                    indices.push(index, index + 1);
                 }
-                const geometry = new THREE.BufferGeometry().setFromPoints(points);
-                const line = new THREE.Line(geometry, material);
-                grid.add(line);
+                if (z < divisions) {
+                    indices.push(index, index + divisions + 1);
+                }
             }
         }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute(
+            "position",
+            new THREE.BufferAttribute(positions, 3)
+        );
+        geometry.setIndex(indices);
+        geometry.setAttribute(
+            "color",
+            new THREE.BufferAttribute(colors, 3)
+        );
+        const material = new THREE.LineBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.9
+        });
+        const grid = new THREE.LineSegments(geometry, material);
         scene.add(grid);
+        const file = document.getElementById("file");
+        const audio = document.getElementById("audio");
+        let audioContext;
+        let analyzer;
+        let frequencyData;
+        file.addEventListener("change", () => {
+            if (!file.files.length) return;
+            audio.src = URL.createObjectURL(file.files[0]);
+        });
+        audio.addEventListener("play", async () => {
+            if (!audioContext) {
+                audioContext = new AudioContext();
+                const source = audioContext.createMediaElementSource(audio);
+                analyzer = audioContext.createAnalyser();
+                analyzer.fftSize = 512;
+                analyzer.smoothingTimeConstant = 0.9;
+                source.connect(analyzer);
+                analyzer.connect(audioContext.destination);
+                frequencyData = new Uint8Array(analyzer.frequencyBinCount);
+            }
+            await audioContext.resume();
+        });
         window.addEventListener("resize", () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
+        const clock = new THREE.Clock();
+        const vertexColor = new THREE.Color();
         function animate() {
+            const elapsed = clock.getElapsedTime();
             requestAnimationFrame(animate);
+            if (analyzer && !audio.paused) {
+                analyzer.getByteFrequencyData(frequencyData);
+            }
+            const position = geometry.attributes.position;
+            for (let z = 0; z <= divisions; z++) {
+                for (let x = 0; x <= divisions; x++) {
+                    const index = z * (divisions + 1) + x;
+                    let targetHeight = 0;
+                    if (analyzer && !audio.paused) {
+                        const dx = x / divisions - 0.5;
+                        const dz = z / divisions - 0.5;
+                        const distance = Math.sqrt(dx * dx + dz * dz);
+                        const radius = distance / Math.sqrt(0.5);
+                        const frequencyIndex = Math.floor(
+                            radius * (frequencyData.length - 1)
+                        );
+                        const amplitude = frequencyData[frequencyIndex] / 255;
+                        const wave = Math.sin(radius * 35 - elapsed * 4);
+                        targetHeight = amplitude * wave * 5;
+                    }
+                    heights[index] += (targetHeight - heights[index]) * 0.05;
+                    position.setY(index, heights[index]);
+                    const intensity = Math.min(Math.abs(heights[index]) / 5, 1);
+                    vertexColor.setHSL(0.68 - intensity * 0.58, 1, 0.5);
+                    vertexColor.toArray(colors, index * 3);
+                }
+            }
+            position.needsUpdate = true;
+            geometry.attributes.color.needsUpdate = true;
             renderer.render(scene, camera);
         }
         animate();

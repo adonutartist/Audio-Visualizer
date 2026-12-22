@@ -154,17 +154,17 @@
                     const height = heights[index];
                     const normalizedHeight = THREE.MathUtils.clamp(height / 5, -1, 1);
                     if (normalizedHeight < 0) {
-                        const t = normalizedHeight + 1;
-                        vertexColor.set(0xff1744);
-                        vertexColor.lerp(new THREE.Color(0x9b36ff), t);
+                        const t = THREE.MathUtils.smoothstep(-normalizedHeight, 0, 0.45);
+                        vertexColor.set(0x762cff);
+                        vertexColor.lerp(new THREE.Color(0xff1744), t);
                     } else {
-                        const t = normalizedHeight;
-                        vertexColor.set(0x9b36ff);
-                        if (t < 0.5) {
-                            vertexColor.lerp(new THREE.Color(0x00f5ff), t * 2);
+                        const t = THREE.MathUtils.smoothstep(normalizedHeight, 0, 0.75);
+                        if (t < 0.55) {
+                            vertexColor.set(0x762cff);
+                            vertexColor.lerp(new THREE.Color(0x00f5ff), t / 0.55);
                         } else {
                             vertexColor.set(0x00f5ff);
-                            vertexColor.lerp(new THREE.Color(0x397bff), (t - 0.5) * 2);
+                            vertexColor.lerp(new THREE.Color(0x397bff), (t - 0.55) / 0.45);
                         }
                     }
                     vertexColor.toArray(colors, index * 3);

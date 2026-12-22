@@ -149,10 +149,24 @@
                         const wave = Math.sin(radius * 35 - elapsed * 4);
                         targetHeight = amplitude * wave * 5;
                     }
-                    heights[index] += (targetHeight - heights[index]) * 0.05;
+                    heights[index] += (targetHeight - heights[index]) * 0.035;
                     position.setY(index, heights[index]);
-                    const intensity = Math.min(Math.abs(heights[index]) / 5, 1);
-                    vertexColor.setHSL(0.68 - intensity * 0.58, 1, 0.5);
+                    const height = heights[index];
+                    const normalizedHeight = THREE.MathUtils.clamp(height / 5, -1, 1);
+                    if (normalizedHeight < 0) {
+                        const t = normalizedHeight + 1;
+                        vertexColor.set(0xff1744);
+                        vertexColor.lerp(new THREE.Color(0x9b36ff), t);
+                    } else {
+                        const t = normalizedHeight;
+                        vertexColor.set(0x9b36ff);
+                        if (t < 0.5) {
+                            vertexColor.lerp(new THREE.Color(0x00f5ff), t * 2);
+                        } else {
+                            vertexColor.set(0x00f5ff);
+                            vertexColor.lerp(new THREE.Color(0x397bff), (t - 0.5) * 2);
+                        }
+                    }
                     vertexColor.toArray(colors, index * 3);
                 }
             }

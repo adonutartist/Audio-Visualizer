@@ -133,7 +133,7 @@
                 const source = audioContext.createMediaElementSource(audio);
                 analyzer = audioContext.createAnalyser();
                 analyzer.fftSize = 512;
-                analyzer.smoothingTimeConstant = 0.9;
+                analyzer.smoothingTimeConstant = 0.82;
                 source.connect(analyzer);
                 analyzer.connect(audioContext.destination);
                 frequencyData = new Uint8Array(analyzer.frequencyBinCount);
@@ -167,15 +167,23 @@
                         const dz = z / divisions - 0.5;
                         const distance = Math.sqrt(dx * dx + dz * dz);
                         const radius = distance / Math.sqrt(0.5);
-                        const frequencyIndex = Math.floor(radius * (frequencyData.length - 1));
-                        const amplitude = frequencyData[frequencyIndex] / 255;
-                        const wave = Math.sin(radius * 35 - elapsed * 4);
-                        targetHeight = amplitude * wave * 5;
+                        const variation = Math.sin(dx * 12 + elapsed * 0.7) * 0.035 + Math.cos(dz * 10 - elapsed * 0.5) * 0.035;
+                        const adjustedRadius = THREE.MathUtils.clamp(radius + variation, 0, 1);
+                        const frequencyPosition = adjustedRadius * (frequencyData.length - 1);
+                        const lowerIndex = Math.floor(frequencyPosition);
+                        const upperIndex = Math.min(lowerIndex + 1, frequencyData.length - 1);
+                        const blend = frequencyPosition - lowerIndex;
+                        const lowAmplitude = frequencyData[lowerIndex] / 255;
+                        const highAmplitude = frequencyData[upperIndex] / 255;
+                        const amplitude = THREE.MathUtils.lerp(lowAmplitude, highAmplitude, blend);
+                        const wave1 = Math.sin(adjustedRadius * 35 - elapsed * 4);
+                        const wave2 = Math.sin(dx * 18 + dz * 13 - elapsed * 2.5) * 0.3;
+                        targetHeight = amplitude * (wave1 + wave2) * 3.5;
                     }
-                    heights[index] += (targetHeight - heights[index]) * 0.035;
+                    heights[index] += (targetHeight - heights[index]) * 0.065;
                     position.setY(index, heights[index]);
                     const height = heights[index];
-                    const normalizedHeight = THREE.MathUtils.clamp(height / 5, -1, 1);
+                    const normalizedHeight = THREE.MathUtils.clamp(height / 3.5, -1, 1);
                     if (normalizedHeight < 0) {
                         const t = THREE.MathUtils.smoothstep(-normalizedHeight, 0, 0.45);
                         vertexColor.set(0x762cff);
